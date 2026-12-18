@@ -3,8 +3,15 @@ name: backend-ci
 # CI on every push to any branch. Images are published only from main.
 
 on:
+
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+
   push:
-    branches: ["**"]
+    branches: ["main"]
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
@@ -33,8 +40,8 @@ jobs:
         working-directory: backend
 
     env:
-      # Fork PRs get no OIDC permission, so Sonar is skipped for them
-      RUN_SONAR: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+      # Sonar runs on main and on PRs from this repo. Fork PRs are skipped (no OIDC permission).
+      RUN_SONAR: ${{ github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
 
     steps:
       - name: Checkout repository
