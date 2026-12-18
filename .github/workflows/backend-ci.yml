@@ -1,6 +1,7 @@
 name: backend-ci
 
-# CI on every push to any branch. Images are published only from main.
+# CI runs on pull requests to main and on pushes to main (merges).
+# Images are published only from main.
 
 on:
 
