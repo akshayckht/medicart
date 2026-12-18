@@ -1,0 +1,113 @@
+name: backend-ci
+
+# CI runs on pull requests to main and on pushes to main (merges).
+# Images are published only from main.
+
+on:
+
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+
+  push:
+    branches: ["main"]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+
+permissions:
+  contents: read
+
+# Cancel obsolete runs on the same branch to reduce stale builds
+# and reduce the chance of outdated images being published.
+concurrency:
+  group: ${{github.workflow}}-${{github.ref}}
+  cancel-in-progress: true
+
+jobs:
+
+  test:
+    name: Test and analyze
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      # Sonar runs on main and on PRs from this repo. Fork PRs are skipped (no OIDC permission).
+      RUN_SONAR: ${{ github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.0
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: "25"
+          cache: maven
+
+      - name: Cache SonarQube package
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      - name: Build and test
+        run: ./mvnw -B verify
+
+      - name: Get short-lived Sonar token
+        id: auth
+        if: env.RUN_SONAR == 'true'
+        uses: SonarSource/sonarqube-auth-action@v1.2
+
+      - name: SonarQube Cloud analysis
+        if: env.RUN_SONAR == 'true'
+        run: >
+          ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.organization=${{ steps.auth.outputs.organization }}
+          -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
+
+  publish:
+    name: Publish image
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.0
+
+      - name: Log in to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io \
+            -u "${{ github.actor }}" \
+            --password-stdin
+
+      - name: Build and push image
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          IMAGE="ghcr.io/${OWNER}/medicart-backend"
+          
+          docker build \
+            -t "$IMAGE:${GITHUB_SHA}" \
+            -t "$IMAGE:main" \
+            backend/
+          
+          docker push "$IMAGE:${GITHUB_SHA}"
+          docker push "$IMAGE:main"
