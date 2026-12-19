@@ -9,10 +9,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1")
 public class HelloController {
 
-    @GetMapping("/hello")
-    public ResponseEntity<String> hello(){
+    public record HelloResponse(String message){}
 
-        return ResponseEntity.ok("Hello from the Medicart");
+    @GetMapping("/hello")
+    public ResponseEntity<HelloResponse> hello(){
+
+        return ResponseEntity.ok(new HelloResponse("Hello from Medicart"));
     }
 
 }
