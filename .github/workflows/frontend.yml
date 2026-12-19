@@ -1,0 +1,172 @@
+name: frontend-ci
+
+# PRs to main: always start
+# The test job runs only if frontend files changed; otherwise it is skipped (counts as success).
+# Pushes to main: start only when frontend files change, then publish the image.
+
+on:
+  pull_request:
+    branches: [ "main" ]
+
+  push:
+    branches: [ "main" ]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend-ci.yml"
+
+permissions:
+  contents: read
+
+# A newer run on the same branch cancels an older one, so an older image never overwrites :main.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # JOB 1: Detect frontend files change
+  changes:
+    name: Detect frontend change
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check if the frontend files changed
+        id: filter
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+           BASE="${{ github.event.pull_request.base.sha }}"
+          else
+            BASE="${{ github.event.before }}"
+          fi
+          
+          # No previous commit to compare with: treat every file as changed
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            CHANGED=$(git ls-files)
+          else
+            CHANGED=$(git diff --name-only "$BASE" "${{ github.sha }}")
+          fi
+
+          echo "Changed files:"
+          echo "$CHANGED"
+
+          if echo "$CHANGED" | grep -qE '^(frontend/|\.github/workflows/frontend-ci\.yml$)'; then
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "frontend=false" >> "$GITHUB_OUTPUT"
+          fi
+                    
+
+  # JOB 2: Install, lint, type check, build & SonarQube
+  test:
+    name: Frontend lint build and analyze
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    env:
+      # Sonar runs on main and on PRs from this repo. Fork PRs are skipped (no OIDC permission).
+      RUN_SONAR: ${{ github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Get short-lived Sonar token
+        id: auth
+        if: env.RUN_SONAR == 'true'
+        uses: SonarSource/sonarqube-auth-action@v1.2
+        with:
+          project-key: akshayckht_medicart-frontend
+
+      - name: SonarQube Cloud analysis
+        if: env.RUN_SONAR == 'true'
+        uses: SonarSource/sonarqube-scan-action@v8
+        with:
+          projectBaseDir: frontend
+          args: >
+            -Dsonar.organization=${{ steps.auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.auth.outputs.project-key }}
+
+  # JOB 3: Build and publish the Docker image (main only)
+  publish:
+    name: Publish frontend image
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.0
+
+      - name: Log in to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io \
+            -u "${{ github.actor }}" \
+            --password-stdin
+
+
+      - name: Build and push image
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          IMAGE="ghcr.io/${OWNER}/medicart-frontend"
+
+          docker build \
+          -t "$IMAGE:${GITHUB_SHA}" \
+          -t "$IMAGE:main" \
+          frontend/
+
+          docker push "$IMAGE:${GITHUB_SHA}"
+          docker push "$IMAGE:main"
+
+  # JOB 4: Single required check for branch protection
+  gate:
+    name: Frontend CI result
+    needs: [ changes, test ]
+    if: always() # run even if a needed job failed or was skipped
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Fail if a job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "Frontend CI failed: changes=${{ needs.changes.result }}, test=${{ needs.test.result }}"
+          exit 1
+
+      - name: Frontend CI passed or was not needed
+        run: echo "changes=${{ needs.changes.result }}, test=${{ needs.test.result }}"
