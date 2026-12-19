@@ -6,8 +6,7 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.30.9-alpine
-RUN rm -rf /usr/share/nginx/html/*
+FROM nginx/nginx-unprivileged:1.30.9-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build --chown=nginx:nginx /app/dist /usr/share/nginx/html
 EXPOSE 8080
