@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/medicart
+    username: medicart_owner
+    password: owner_dev_only
+
+  flyway:
+    locations:
+      - classpath:db/migration
+
+  docker:
+    compose:
+      file: ../infra/docker-compose.dev.yaml
