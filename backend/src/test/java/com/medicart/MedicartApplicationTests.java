@@ -1,10 +1,10 @@
-package com.medicart.backend;
+package com.medicart;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class BackendApplicationTests {
+class MedicartApplicationTests {
 
     @Test
     void contextLoads() {
