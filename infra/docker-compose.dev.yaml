@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: mdeicart
       POSTGRES_USER: medicart_owner
-      POSTGRES_PASSWORD: woner_dev_only
+      POSTGRES_PASSWORD: owner_dev_only
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -20,10 +20,16 @@ services:
 
   redis:
     image: redis:8
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
     ports:
       - "127.0.0.1:6379:6379"
     volumes:
-      - redis-data:/datat
+      - redis-data:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   postgres-data:
