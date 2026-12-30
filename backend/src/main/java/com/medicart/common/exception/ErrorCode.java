@@ -1,0 +1,25 @@
+package com.medicart.common.exception;
+
+import lombok.Getter;
+
+import org.springframework.http.HttpStatus;
+
+@Getter
+public enum ErrorCode {
+    VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "Request validation failed"),
+    MALFORMED_REQUEST(HttpStatus.BAD_REQUEST, "Request body could not be read"),
+    NOT_FOUND(HttpStatus.NOT_FOUND, "Resource not found"),
+    EMAIL_ALREADY_REGISTERED(HttpStatus.CONFLICT, "Email already registered"),
+    MOBILE_ALREADY_IN_USE(HttpStatus.CONFLICT, "Mobile number already in use"),
+    UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported media type"),
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected server error"),
+    METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "Http method not allowed");
+
+    private final HttpStatus status;
+    private final String title;
+
+    ErrorCode(HttpStatus status, String title) {
+        this.status = status;
+        this.title = title;
+    }
+}
