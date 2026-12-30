@@ -21,7 +21,7 @@ import java.util.Locale;
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    private record ValidationErrors(String filed, String message) {}
+    private record ValidationErrors(String field, String message) {}
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<Object> handleApiException(ApiException ex, WebRequest request) {
@@ -83,7 +83,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                                     : ErrorCode.MALFORMED_REQUEST;
                 };
 
-        return respond(errorCode, ex.getLocalizedMessage(), List.of(), headers, request);
+        if(errorCode == ErrorCode.INTERNAL_ERROR){
+            logger.error("Spring could not handle the request", ex);
+        }
+
+        return respond(errorCode, errorCode.getTitle(), List.of(), headers, request);
     }
 
     /**
