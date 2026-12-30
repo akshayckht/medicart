@@ -1,7 +1,7 @@
 package com.medicart.auth.repository;
 
 import com.medicart.TestContainerConfiguration;
-import com.medicart.auth.entity.AppUser;
+import com.medicart.auth.entity.AppUserEntity;
 import com.medicart.auth.entity.Role;
 import com.medicart.auth.entity.RoleName;
 import com.medicart.auth.entity.UserStatus;
@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 @Import(TestContainerConfiguration.class)
 @Transactional
-public class AppUserRepositoryTest {
+public class AppUserEntityRepositoryTest {
 
     @Autowired
     private AppUserRepository appUserRepository;
@@ -32,7 +32,7 @@ public class AppUserRepositoryTest {
     @Test
     void saveUserEntityWithRoleAndFindByEmail() {
         Role customer = roleRepository.findRoleByName(RoleName.CUSTOMER).orElseThrow();
-        AppUser user = new AppUser(
+        AppUserEntity user = new AppUserEntity(
                 "Akshay",
                 "test@mail.com",
                 "9876543210",
@@ -43,7 +43,7 @@ public class AppUserRepositoryTest {
         appUserRepository.saveAndFlush(user);
         entityManager.clear();
 
-        AppUser savedUser = appUserRepository.findByEmailIgnoreCase("test@Mail.com").orElseThrow();
+        AppUserEntity savedUser = appUserRepository.findByEmailIgnoreCase("test@Mail.com").orElseThrow();
 
         assertThat(savedUser.getStatus()).isEqualTo(UserStatus.ACTIVE);
 

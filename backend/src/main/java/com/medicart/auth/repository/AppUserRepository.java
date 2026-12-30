@@ -1,11 +1,11 @@
 package com.medicart.auth.repository;
 
-import com.medicart.auth.entity.AppUser;
+import com.medicart.auth.entity.AppUserEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 import java.util.UUID;
 
-public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
-    Optional<AppUser> findByEmailIgnoreCase(String email);
+public interface AppUserRepository extends JpaRepository<AppUserEntity, UUID> {
+    Optional<AppUserEntity> findByEmailIgnoreCase(String email);
 }
