@@ -23,7 +23,7 @@ public class SignUpService {
                     ErrorCode.EMAIL_ALREADY_REGISTERED,
                     "An account with email already exist. Login instead");
         }
-        if (appUserRepository.findByMobileVerifiedAtIsNotNull(request.mobile()).isPresent()) {
+        if (appUserRepository.findByMobileAndMobileVerifiedAtIsNotNull(request.mobile()).isPresent()) {
             throw new ApiException(
                     ErrorCode.MOBILE_ALREADY_IN_USE,
                     "This mobile number is use by another account");

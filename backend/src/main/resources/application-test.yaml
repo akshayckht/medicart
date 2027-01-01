@@ -1,0 +1,3 @@
+medicart:
+  otp:
+    secret: test-otp-secret

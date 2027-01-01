@@ -4,9 +4,9 @@ package com.medicart.auth.dto;
 import java.time.Instant;
 
 public record SignUpOtpResponse(
-        Instant expiredAt,
+        Instant expiresAt,
         Instant resendAvailableAt,
-        int attemptAllowed
+        int attemptsAllowed
 ) {
 
 }

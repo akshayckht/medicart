@@ -2,7 +2,7 @@ package com.medicart.auth.service;
 
 import com.medicart.auth.dto.SignUpOtpResponse;
 import com.medicart.common.exception.RateLimitedException;
-import com.medicart.common.notificaion.OtpSender;
+import com.medicart.common.notification.OtpSender;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
@@ -56,8 +56,8 @@ public class OtpService {
                         SEND_OTP,
                         List.of(
                                 "otp:cooldown:" + mobile,
-                                "otp:sends:hours" + mobile,
-                                "otp:sends:day" + mobile,
+                                "otp:sends:hour:" + mobile,
+                                "otp:sends:day:" + mobile,
                                 "otp:REGISTRATION:" + mobile),
                         hash(mobile, code),
                         String.valueOf(CODE_LIFETIME.toSeconds()),
