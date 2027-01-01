@@ -13,7 +13,8 @@ public enum ErrorCode {
     MOBILE_ALREADY_IN_USE(HttpStatus.CONFLICT, "Mobile number already in use"),
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported media type"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected server error"),
-    METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "Http method not allowed");
+    METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "Http method not allowed"),
+    RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "Too many requests");
 
     private final HttpStatus status;
     private final String title;

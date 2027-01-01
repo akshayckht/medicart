@@ -39,6 +39,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 request);
     }
 
+    @ExceptionHandler(RateLimitedException.class)
+    public ResponseEntity<Object> handleRateLimitedException(RateLimitedException ex, WebRequest request){
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()));
+        return respond(ErrorCode.RATE_LIMITED,ex.getMessage(),List.of(),headers,request);
+    }
+
     /**
      * Internal handler method that all others in this class delegate to, for common handling, and
      * for the creation of a {@link ResponseEntity}.
