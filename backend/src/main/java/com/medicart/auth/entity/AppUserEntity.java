@@ -86,4 +86,8 @@ public class AppUserEntity {
     public void addRole(Role role){
         roles.add(role);
     }
+
+    public void markMobileVerified(OffsetDateTime verifiedAt) {
+        this.mobileVerifiedAt = verifiedAt;
+    }
 }

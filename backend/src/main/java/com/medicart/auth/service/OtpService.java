@@ -1,6 +1,9 @@
 package com.medicart.auth.service;
 
 import com.medicart.auth.dto.SignUpOtpResponse;
+import com.medicart.common.exception.ApiException;
+import com.medicart.common.exception.ErrorCode;
+import com.medicart.common.exception.OtpInvalidException;
 import com.medicart.common.exception.RateLimitedException;
 import com.medicart.common.notification.OtpSender;
 
@@ -33,6 +36,8 @@ public class OtpService {
 
     private static final RedisScript<Long> SEND_OTP =
             RedisScript.of(new ClassPathResource("redis/send_otp.lua"), Long.class);
+    private static final RedisScript<Long> VERIFY_OTP =
+            RedisScript.of(new ClassPathResource("redis/verify_otp.lua"), Long.class);
 
     private final SecureRandom random = new SecureRandom();
     private final String secret;
@@ -74,6 +79,24 @@ public class OtpService {
 
         Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
         return new SignUpOtpResponse(now.plus(CODE_LIFETIME), now.plus(COOLDOWN), MAX_ATTEMPTS);
+    }
+
+    public void verifySignUpOtp(String mobile, String code) {
+        Long result = redisTemplate.execute(
+                VERIFY_OTP,
+                List.of("otp:REGISTRATION:" + mobile),
+                hash(mobile, code),
+                String.valueOf(MAX_ATTEMPTS));
+
+        if (result == -1) {
+            throw new ApiException(ErrorCode.OTP_EXPIRED, "This code has expired. Ask for a new one.");
+        }
+        if (result == -2) {
+            throw new ApiException(ErrorCode.OTP_LOCKED, "Too many wrong tries. Ask for a new code.");
+        }
+        if (result > 0) {
+            throw new OtpInvalidException(result.intValue());
+        }
     }
 
     private String hash(String mobile, String code) {

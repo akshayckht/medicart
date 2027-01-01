@@ -14,7 +14,12 @@ public enum ErrorCode {
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported media type"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected server error"),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "Http method not allowed"),
-    RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "Too many requests");
+    RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "Too many requests"),
+    UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Authentication required"),
+    ACCESS_DENIED(HttpStatus.FORBIDDEN, "Access denied"),
+    OTP_INVALID(HttpStatus.BAD_REQUEST, "OTP is incorrect"),
+    OTP_EXPIRED(HttpStatus.BAD_REQUEST, "OTP has expired"),
+    OTP_LOCKED(HttpStatus.BAD_REQUEST, "Too many wrong OTP attempts");
 
     private final HttpStatus status;
     private final String title;
