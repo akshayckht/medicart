@@ -20,7 +20,11 @@ services:
 
   redis:
     image: redis:8
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    labels:
+      org.springframework.boot.ignore: "true"
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction", "--requirepass", "medicart_redis_dev_password"]
+    environment:
+      REDISCLI_AUTH: medicart_redis_dev_password
     ports:
       - "127.0.0.1:6379:6379"
     volumes:

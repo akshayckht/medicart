@@ -39,6 +39,24 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 request);
     }
 
+    @ExceptionHandler(RateLimitedException.class)
+    public ResponseEntity<Object> handleRateLimitedException(RateLimitedException ex, WebRequest request){
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()));
+        return respond(ErrorCode.RATE_LIMITED,ex.getMessage(),List.of(),headers,request);
+    }
+
+    @ExceptionHandler(OtpInvalidException.class)
+    public ResponseEntity<Object> handleOtpInvalid(OtpInvalidException ex, WebRequest request) {
+        ResponseEntity<Object> response =
+                respond(ex.getCode(), ex.getMessage(), List.of(), new HttpHeaders(), request);
+        if (response.getBody() instanceof ProblemDetail problem) {
+            problem.setProperty("attemptsRemaining", ex.getAttemptsRemaining());
+        }
+        return response;
+    }
+
+
     /**
      * Internal handler method that all others in this class delegate to, for common handling, and
      * for the creation of a {@link ResponseEntity}.

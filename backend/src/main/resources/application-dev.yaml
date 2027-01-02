@@ -7,10 +7,15 @@ spring:
     hibernate:
       ddl-auto: validate
     show-sql: true
-
     properties:
       hibernate:
         format_sql: true
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      username: default
+      password: medicart_redis_dev_password
 
 
   flyway:
@@ -20,3 +25,7 @@ spring:
   docker:
     compose:
       file: ../infra/docker-compose.dev.yaml
+
+medicart:
+  otp:
+    secret: dev-only-otp-secret

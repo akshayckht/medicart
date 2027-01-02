@@ -25,8 +25,6 @@ CREATE TABLE app_user
     failed_login_count           smallint     NOT NULL DEFAULT 0,
     locked_until                 timestamptz,
     last_login_at                timestamptz,
-    pharmacy_registration_number varchar(30),
-    qualification                varchar(50),
     created_at                   timestamptz  NOT NULL DEFAULT now(),
     updated_at                   timestamptz  NOT NULL DEFAULT now(),
 
@@ -38,10 +36,6 @@ CREATE TABLE app_user
     CONSTRAINT ck_app_user_verified_needs_mobile CHECK (mobile_verified_at IS NULL OR mobile IS NOT NULL),
     -- Every account has at least one way to log in
     CONSTRAINT ck_app_user_can_log_in CHECK (password_hash IS NOT NULL OR google_subject IS NOT NULL),
-    -- Both pharmacist fields or neither. A CHECK sees one row of one table, so the rules
-    -- that also need the role are checked in Java when a role is granted (D30):
-    -- a pharmacist has both fields; staff have a password; Google sign-in never creates staff.
-    CONSTRAINT ck_app_user_pharmacist_fields CHECK ((pharmacy_registration_number IS NULL) = (qualification IS NULL)),
     CONSTRAINT ck_app_user_failed_logins CHECK (failed_login_count >= 0)
 );
 CREATE UNIQUE INDEX uq_app_user_email_ci ON app_user (lower(email));
